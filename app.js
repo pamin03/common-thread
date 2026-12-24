@@ -79,7 +79,7 @@
   function intro() {
     app.innerHTML = `<div class="question-card welcome-card">
       <h1 class="hero-title">Find the <em>common thread.</em></h1>
-      <p class="lede">Answer four trivia questions and guess what their answers have in common.</p>
+      <p class="lede">The fewer clues you need, the more points you earn.</p>
       <button class="button button-primary" id="start" type="button">Play today’s puzzle</button>
     </div>`;
     document.querySelector('#start').onclick = () => {
@@ -95,7 +95,7 @@
       const status = ['correct', 'incorrect', 'revealed'].includes(answer) ? answer : 'skipped';
       const visible = revealAll || status !== 'skipped';
       const appearance = visible ? status : 'hidden';
-      const label = visible ? esc(`${word}, ${status}`) : `Answer ${i + 1} hidden`;
+      const label = visible ? esc(`${word}, ${status}`) : `Clue ${i + 1} hidden`;
       return `<li class="thread-word is-${appearance}${i === justRevealed ? ' just-revealed' : ''}" aria-label="${label}">
         <span class="thread-word-number" aria-hidden="true">${String(i + 1).padStart(2, '0')}</span>
         <span aria-hidden="true">${visible ? esc(word) : '?'}</span>
@@ -103,13 +103,13 @@
     }).join('');
   }
   function answerControls(i) {
-    return `<form class="trivia-form" data-trivia="${i}"><label class="form-label" for="trivia-${i}">Your answer</label><div class="input-row"><input class="guess-input" id="trivia-${i}" name="trivia" type="text" autocomplete="off" maxlength="60" placeholder="Type your answer" required><button class="button play-submit" type="submit" aria-label="Submit answer">Submit</button></div>${state.triviaAttempts[i] ? '<p class="try-again" role="status">Not quite. Try once more.</p>' : ''}<button class="text-link reveal-button" type="button" data-reveal="${i}">Reveal answer</button></form>`;
+    return `<form class="trivia-form" data-trivia="${i}"><label class="form-label" for="trivia-${i}">Your answer</label><div class="input-row"><input class="guess-input" id="trivia-${i}" name="trivia" type="text" autocomplete="off" maxlength="60" placeholder="Type your answer" required><button class="button play-submit" type="submit" aria-label="Submit answer">Submit</button></div>${state.triviaAttempts[i] ? '<p class="try-again" role="status">Not quite. You have one more try.</p>' : ''}<button class="text-link reveal-button" type="button" data-reveal="${i}">Reveal answer</button></form>`;
   }
   function hintControl(puzzle) {
     if (state.hintUsed) {
       return `<p class="connection-hint"><strong>Hint</strong> ${esc(puzzle.hint)}</p>`;
     }
-    return `<button class="text-link hint-button" id="get-hint" type="button">Get a hint <span>(${connectionHintBonus}-point thread bonus)</span></button>`;
+    return `<button class="text-link hint-button" id="get-hint" type="button">Get a hint <span>(Solve for ${connectionHintBonus} points instead of ${connectionScores[4]})</span></button>`;
   }
   function playing(justRevealed) {
     const puzzle = set[state.round];
@@ -119,16 +119,16 @@
     const answeredCount = state.answers.filter(Boolean).length;
     const canUseHint = allAnswered && state.connectionAttempts < maxConnectionGuesses;
     app.innerHTML = `<div class="question-card">
-        <p class="play-meta">${allAnswered ? 'Trivia complete' : `Question ${state.clue + 1} of 4`}</p>
-        <h1 class="play-question">${allAnswered ? 'All four answers are in.' : esc(question)}</h1>
+        <p class="play-meta">${allAnswered ? 'All four clues collected' : `Question ${state.clue + 1} of 4`}</p>
+        <h1 class="play-question">${allAnswered ? 'What’s the common thread?' : esc(question)}</h1>
         ${allAnswered ? '' : answerControls(state.clue)}
       </div>
       <section class="thread-section play-thread" aria-labelledby="thread-title">
         <div class="thread-heading">
           <h2 class="thread-label" id="thread-title">Find the common thread</h2>
-          <span class="thread-count">${answeredCount} of 4 revealed</span>
+          <span class="thread-count">${answeredCount} of 4 clues</span>
         </div>
-        <ol class="thread-words" role="list" aria-label="Answers so far">${threadTiles(puzzle, state.answers, { justRevealed })}</ol>
+        <ol class="thread-words" role="list" aria-label="Clues so far">${threadTiles(puzzle, state.answers, { justRevealed })}</ol>
         <div class="thread-branches" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
         <form class="guess-panel" id="guess-form">
           <label class="form-label" for="guess">Guess the common thread at any time</label>
@@ -141,7 +141,7 @@
           ${canUseHint ? hintControl(puzzle) : ''}
         </form>
       </section>
-      <button class="text-link skip-link" id="skip" type="button">Skip this round</button>`;
+      <button class="text-link skip-link" id="skip" type="button">${state.round ? 'Skip this bonus round' : 'Skip today’s puzzle'}</button>`;
     const advance = () => {
       const revealed = state.clue;
       if (state.clue < 3) state.clue++;
@@ -193,8 +193,8 @@
         return;
       }
       state.connectionFeedback = allAnswered
-        ? 'Not the common thread yet. Try another guess.'
-        : 'Not the common thread yet. Try another wording or answer another question.';
+        ? 'That’s not it.'
+        : 'That’s not it. You can answer another question before you guess again.';
       save();
       render();
       document.querySelector('#guess').focus();
@@ -223,7 +223,7 @@
     document.querySelector('#trivia-0')?.focus();
   }
   function resultHeading(result) {
-    const headline = result.outcome === 'solved' ? 'Correct guess' : result.outcome === 'missed' ? 'Incorrect guess' : 'Round skipped';
+    const headline = result.outcome === 'solved' ? 'You found the thread!' : result.outcome === 'missed' ? 'Out of guesses' : state.screen === 'roundResult' ? 'You skipped this bonus round' : 'You skipped today’s puzzle';
     return `<h1 class="result-title" tabindex="-1">${headline}</h1>`;
   }
   function resultReveal(puzzle, result) {
@@ -231,14 +231,14 @@
       <h2 class="thread-label" id="result-thread-label">The common thread</h2>
       <p class="result-explain"><strong>${esc(puzzle.connection)}.</strong> ${esc(puzzle.explanation)}</p>
       ${result.outcome === 'missed' ? `<p class="missed-guess">Your last guess: “${esc(result.guess)}”</p>` : ''}
-      <ol class="thread-words" role="list" aria-label="Answers and results">${threadTiles(puzzle, result.answers, { revealAll: true })}</ol>
+      <ol class="thread-words" role="list" aria-label="Clues and results">${threadTiles(puzzle, result.answers, { revealAll: true })}</ol>
     </section>`;
   }
   function resultScore(result, maximum) {
     const suffix = maximum ? ` / ${maximum.toLocaleString()}` : '';
     const breakdown = [];
-    if (result.trivia) breakdown.push(`${result.trivia} trivia`);
-    if (result.bonus) breakdown.push(`${result.bonus} thread bonus`);
+    if (result.trivia) breakdown.push(`${result.trivia} trivia points`);
+    if (result.bonus) breakdown.push(`${result.bonus} thread points`);
     return `<p class="result-score"><strong>${result.points.toLocaleString()}${suffix} points</strong>
       ${breakdown.length ? `<span>${breakdown.join(' + ')}</span>` : ''}</p>`;
   }
@@ -260,7 +260,7 @@
   }
   function shareText() {
     const result = state.results[0];
-    return `Common Thread #${Math.max(1,dayNumber)} · ${today}\n${result.answers.map(a => a==='correct'?'●':a?'○':'·').join('')} ${result.outcome==='solved'?'◆':'×'} · ${result.points.toLocaleString()}/${featuredMaximum.toLocaleString()}\n● correct · ○ no points · ◆ thread found`;
+    return `Common Thread #${Math.max(1,dayNumber)} · ${today}\n${result.answers.map(a => a==='correct'?'●':a?'○':'·').join('')} ${result.outcome==='solved'?'◆':'×'} · ${result.points.toLocaleString()}/${featuredMaximum.toLocaleString()}\n● correct answer · ○ answer revealed · · unplayed\n◆ thread found · × thread missed`;
   }
   async function shareResult() {
     const message = shareText();
@@ -279,16 +279,16 @@
     }
     try {
       await navigator.clipboard.writeText(message);
-      status.textContent = 'Copied to clipboard.';
+      status.textContent = 'Result copied to clipboard.';
     } catch {
       preview.hidden = false;
-      status.textContent = 'Select and copy the result below.';
+      status.textContent = 'Select and copy your result below.';
     }
   }
   function complete() {
     const featured = state.results[0];
     const bonuses = state.results.slice(1);
-    const bonusRows = bonuses.map((r,i) => `<div class="summary-row"><span class="round-num">${String(i+1).padStart(2,'0')}</span><span class="round-name">${esc(set[i+1].connection)}<small>${r.trivia} trivia + ${r.bonus} thread bonus</small></span><strong>${r.points.toLocaleString()}</strong></div>`).join('');
+    const bonusRows = bonuses.map((r,i) => `<div class="summary-row"><span class="round-num">${String(i+1).padStart(2,'0')}</span><span class="round-name">${esc(set[i+1].connection)}<small>${r.trivia} trivia points + ${r.bonus} thread points</small></span><strong>${r.points.toLocaleString()}</strong></div>`).join('');
     app.innerHTML = `<section class="daily-result" aria-label="Daily puzzle result">
       ${resultHeading(featured)}
       ${resultReveal(set[0], featured)}
@@ -300,9 +300,9 @@
       <p id="share-status" class="notice" role="status"></p>
       <div class="share-box" id="share-preview" aria-label="Spoiler-free share result" hidden>${esc(shareText())}</div>
       ${bonuses.length ? `<section class="bonus-section" aria-labelledby="bonus-results">
-        <h2 id="bonus-results" tabindex="-1">Bonus results</h2>
+        <h2 id="bonus-results" tabindex="-1">Bonus rounds</h2>
         <div class="summary-list">${bonusRows}</div>
-        <p class="bonus-score">Bonus score: ${bonusScore().toLocaleString()} / ${bonusMaximum.toLocaleString()}</p>
+        <p class="bonus-score">Bonus rounds total: ${bonusScore().toLocaleString()} / ${bonusMaximum.toLocaleString()}</p>
       </section>` : ''}
     </section>`;
     document.querySelector('#share').onclick = shareResult;
@@ -314,7 +314,7 @@
       save();
     }
     const inRound = state.screen === 'playing' || state.screen === 'roundResult';
-    puzzleLabel.textContent = inRound && state.round > 0 ? `Bonus ${state.round} of 4` : 'Daily puzzle';
+    puzzleLabel.textContent = inRound && state.round > 0 ? `Bonus round ${state.round} of 4` : 'Daily puzzle';
     if (state.screen === 'intro') intro();
     else if (state.screen === 'playing' && state.round < 5) playing(justRevealed);
     else if (state.screen === 'roundResult' && state.results[state.round]) roundResult();
