@@ -1,0 +1,9 @@
+{
+  "name": "common-thread",
+  "private": true,
+  "scripts": {
+    "dev": "node work/dev-server.mjs",
+    "puzzles:check": "node work/check-puzzles.mjs",
+    "build": "npm run puzzles:check && node work/build.mjs"
+  }
+}

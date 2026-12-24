@@ -1,0 +1,25 @@
+.DS_Store
+node_modules/
+/dist/
+
+# Local research, design previews, and unpublished puzzle drafts
+/inspiration/
+/work/mockups/
+/puzzles-private/
+
+# Local credentials and tool configuration
+.env
+.env.*
+.dev.vars
+.dev.vars.*
+.npmrc
+.netrc
+.aws/
+.ssh/
+*.pem
+*.key
+*.p12
+*.pfx
+.agents/
+.codex/
+.wrangler/
